@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1310">
+<title>Sevkiyat Planlama</title>
+<style>
+  /* ============================================================
+     TASARIM TOKENLARI (Design Tokens)
+     Koyu tema + yeşil vurgu renkleri, Material Design esintili
+  ============================================================ */
+  :root{
+    --bg: #0d130f;
+    --bg-elevated: #121a15;
+    --surface: #17211b;
+    --surface-2: #1e2b23;
+    --surface-hover: #223229;
+    --border: #263229;
+    --border-light: #324439;
+
+    --accent: #2fd66b;
+    --accent-dark: #1fa855;
+    --accent-light: #7be8a4;
+    --accent-soft: rgba(47, 214, 107, 0.14);
+    --accent-soft-strong: rgba(47, 214, 107, 0.28);
+
+    --text-primary: #eaf2ec;
+    --text-secondary: #98ac9f;
+    --text-muted: #62786c;
+
+    --danger: #ff5c5c;
+    --danger-soft: rgba(255, 92, 92, 0.12);
+    --warn: #ffc247;
+    --warn-soft: rgba(255, 194, 71, 0.12);
+
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+
+    --shadow-1: 0 2px 10px rgba(0,0,0,0.35);
+    --shadow-2: 0 10px 30px rgba(0,0,0,0.45);
+
+    --ease: cubic-bezier(.4,0,.2,1);
+    --nav-height: 68px;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body{
+    margin:0; padding:0; height:100%;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select, textarea{ font-family: inherit; }
+
+  a{ color: var(--accent-light); }
+
+  ::selection{ background: var(--accent-soft-strong); }
+
+  /* Odak görünürlüğü (erişilebilirlik) */
+  button:focus-visible, input:focus-visible, textarea:focus-visible, label:focus-within{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  #app{
+    display:flex;
+    flex-direction:column;
+    min-height: 100vh;
+  }
+
+  /* ============================================================
+     HEADER
+  ============================================================ */
+  .app-header{
+    position: sticky; top:0; z-index: 20;
+    background: linear-gradient(180deg, var(--bg-elevated) 0%, rgba(18,26,21,0.92) 100%);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px calc(14px + env(safe-area-inset-top,0px));
+    padding-top: calc(16px + env(safe-area-inset-top,0px));
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .app-header h1{
+    margin:0; font-size: 19px; font-weight: 700;
+    display:flex; align-items:center; gap:8px;
+    letter-spacing: -0.2px;
+  }
+  .header-subtitle{
+    font-size: 12px; color: var(--text-muted); margin-top:2px;
+  }
+
+  /* ============================================================
+     İÇERİK / GÖRÜNÜMLER
+  ============================================================ */
+  .content{
+    flex:1;
+    max-width: 720px;
+    width:100%;
+    margin: 0 auto;
+    padding: 16px 16px calc(var(--nav-height) + 28px);
+    overflow-y: auto;
+  }
+
+  .view{ display:none; }
+  .view.active{ display:block; animation: fadeIn 220ms var(--ease); }
+
+  @keyframes fadeIn{
+    from{ opacity:0; transform: translateY(6px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  .section-title{
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--text-secondary);
+    margin: 22px 0 10px; display:flex; align-items:center; gap:6px;
+  }
+  .section-title:first-child{ margin-top: 4px; }
+
+  /* ============================================================
+     KARTLAR
+  ============================================================ */
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-1);
+    transition: border-color 180ms var(--ease), transform 150ms var(--ease);
+  }
+
+  .info-card{
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-soft-strong);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--accent-light);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .warn-card{
+    background: var(--warn-soft);
+    border: 1px solid rgba(255,194,71,0.35);
+    color: var(--warn);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  /* ============================================================
+     BUTONLAR
+  ============================================================ */
+  .btn{
+    border:none; border-radius: var(--radius-sm);
+    padding: 13px 18px; font-size: 14.5px; font-weight: 600;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    transition: transform 120ms var(--ease), box-shadow 150ms var(--ease), background 150ms var(--ease), opacity 150ms var(--ease);
+    white-space: nowrap;
+  }
+  .btn:active{ transform: scale(0.96); }
+  .btn:disabled{ opacity: 0.4; cursor: not-allowed; transform:none; }
+
+  .btn-primary{
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #06180d;
+    box-shadow: 0 4px 14px rgba(47,214,107,0.28);
+  }
+  .btn-primary:not(:disabled):hover{ box-shadow: 0 6px 18px rgba(47,214,107,0.4); }
+
+  .btn-secondary{
+    background: var(--surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+  }
+  .btn-secondary:not(:disabled):hover{ background: var(--surface-hover); }
+
+  .btn-danger{
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid rgba(255,92,92,0.35);
+  }
+
+  .btn-ghost{
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 10px 12px;
+  }
+
+  .btn-block{ width:100%; }
+  .btn-sm{ padding: 9px 12px; font-size: 13px; border-radius: var(--radius-sm); }
+
+  .btn-icon{
+    background: var(--surface-2);
+    border: 1px solid var(--border-light);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+    transition: background 150ms var(--ease), transform 120ms var(--ease), opacity 150ms var(--ease);
+  }
+  .btn-icon:active{ transform: scale(0.95); }
+  .btn-icon:disabled{ opacity:0.35; cursor:not-allowed; }
+  .btn-icon.danger{ color: var(--danger); border-color: rgba(255,92,92,0.3); }
+  .btn-icon.danger:not(:disabled):hover{ background: var(--danger-soft); }
+
+  .fab-row{ display:flex; gap:10px; margin-top: 14px; }
+
+  /* ============================================================
+     FORM ELEMANLARI
+  ============================================================ */
+  .field{ margin-bottom: 14px; }
+  .field label{
+    display:block; font-size: 12.5px; font-weight: 600;
+    color: var(--text-secondary); margin-bottom: 6px;
+  }
+  .field .hint{ font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+
+  input[type="text"], input[type="tel"], input[type="number"], input[type="search"], textarea{
+    width:100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border-light);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 15px;
+    transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+  }
+  input::placeholder, textarea::placeholder{ color: var(--text-muted); }
+  input:focus, textarea:focus{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    outline: none;
+  }
+  textarea{ resize: vertical; min-height: 70px; }
+
+  .row-2{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  input[type="checkbox"], input[type="radio"]{
+    accent-color: var(--accent);
+    width: 21px; height: 21px;
+    cursor:pointer; flex-shrink:0;
+  }
+
+  /* ============================================================
+     ARAMA KUTUSU
+  ============================================================ */
+  .search-bar{
+    position: relative; margin-bottom: 14px;
+  }
+  .search-bar input{ padding-left: 40px; }
+  .search-bar::before{
+    content:"🔍"; position:absolute; left:13px; top:50%; transform: translateY(-50%);
+    font-size: 15px; opacity:0.6; pointer-events:none;
+  }
+
+  /* ============================================================
+     FİRMA KARTLARI (Firmalar görünümü)
+  ============================================================ */
+  .firma-card h3{ margin:0 0 4px; font-size: 16px; font-weight: 700; }
+  .firma-address{ margin: 0 0 4px; font-size: 13px; color: var(--text-secondary); line-height:1.4; }
+  .firma-note{ margin: 0 0 10px; font-size: 12.5px; color: var(--text-muted); background: var(--bg-elevated); padding: 8px 10px; border-radius: var(--radius-sm); }
+  .firma-phone{ font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; }
+  .firma-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top: 10px; }
+
+  /* ============================================================
+     GÜNLÜK SEVKİYAT / SEÇİM LİSTESİ
+  ============================================================ */
+  .selection-counter{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 12px;
+  }
+  .counter-badge{
+    background: var(--surface-2); border:1px solid var(--border-light);
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight:700;
+    color: var(--accent-light);
+  }
+
+  .checklist-item{
+    display:flex; align-items:flex-start; gap:12px;
+    background: var(--surface); border:1px solid var(--border);
+    border-radius: var(--radius-md); padding: 13px 14px; margin-bottom:9px;
+    cursor:pointer; transition: border-color 150ms var(--ease), background 150ms var(--ease);
+  }
+  .checklist-item.checked{ border-color: var(--accent); background: var(--accent-soft); }
+  .checklist-item.disabled-item{ opacity:0.45; cursor:not-allowed; }
+  .checklist-info{ display:flex; flex-direction:column; gap:2px; flex:1; }
+  .checklist-name{ font-weight:600; font-size: 14.5px; }
+  .checklist-address{ font-size: 12.5px; color: var(--text-secondary); }
+  .checklist-warning{ font-size: 11.5px; color: var(--warn); margin-top: 2px; }
+
+  /* ============================================================
+     BAŞLANGIÇ NOKTASI SEÇİMİ
+  ============================================================ */
+  .start-options{ display:flex; flex-direction:column; gap:9px; margin-bottom: 6px; }
+  .start-option{
+    display:flex; align-items:center; gap:12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 13px 14px; cursor:pointer;
+    transition: border-color 150ms var(--ease), background 150ms var(--ease);
+  }
+  .start-option.selected{ border-color: var(--accent); background: var(--accent-soft); }
+  .start-option-text{ display:flex; flex-direction:column; gap:2px; }
+  .start-option-title{ font-weight:600; font-size: 14.5px; }
+  .start-option-desc{ font-size: 12px; color: var(--text-secondary); }
+
+  .manual-coords-box{ display:none; margin-top: 10px; padding: 12px; background: var(--bg-elevated); border-radius: var(--radius-md); border: 1px solid var(--border); }
+
+  /* ============================================================
+     ROTA SONUCU
+  ============================================================ */
+  #routeResultContainer{ display:none; margin-top: 20px; }
+  #routeResultContainer h3{ margin: 0 0 4px; font-size: 16px; }
+  .route-total{ font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; }
+  .route-total strong{ color: var(--accent-light); }
+  .route-stops{ margin-bottom: 16px; }
+  .route-stop{
+    display:flex; align-items:center; gap:12px;
+    background: var(--surface); border:1px solid var(--border);
+    border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 8px;
+  }
+  .route-stop-number{
+    width:28px; height:28px; border-radius:50%;
+    background: var(--accent-soft-strong); color: var(--accent-light);
+    display:flex; align-items:center; justify-content:center;
+    font-size: 13px; font-weight:800; flex-shrink:0;
+  }
+  .route-stop-info{ flex:1; min-width:0; }
+  .route-stop-name{ font-weight:600; font-size: 14px; }
+  .route-stop-address{ font-size: 12px; color: var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .route-stop-distance{ font-size: 12.5px; color: var(--accent-light); font-weight:700; white-space:nowrap; }
+
+  /* ============================================================
+     BOŞ DURUM
+  ============================================================ */
+  .empty-state{
+    text-align:center; padding: 40px 20px; color: var(--text-muted);
+  }
+  .empty-state .emoji{ font-size: 38px; display:block; margin-bottom: 10px; }
+  .empty-state p{ margin:0; font-size: 13.5px; line-height:1.5; }
+
+  /* ============================================================
+     ALT NAVİGASYON
+  ============================================================ */
+  .bottom-nav{
+    position: fixed; bottom:0; left:0; right:0; z-index: 30;
+    display:flex;
+    background: rgba(18,26,21,0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: calc(var(--nav-height) + env(safe-area-inset-bottom,0px));
+  }
+  .nav-btn{
+    flex:1; background:none; border:none; color: var(--text-muted);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font-size: 11px; font-weight:600; cursor:pointer; padding: 8px 4px;
+    transition: color 150ms var(--ease);
+  }
+  .nav-btn .nav-icon{ font-size: 21px; transition: transform 150ms var(--ease); }
+  .nav-btn.active{ color: var(--accent-light); }
+  .nav-btn.active .nav-icon{ transform: translateY(-2px); }
+
+  /* ============================================================
+     MODAL (Firma Ekle/Düzenle)
+  ============================================================ */
+  .modal-overlay{
+    position: fixed; inset:0; background: rgba(0,0,0,0.6);
+    display:flex; align-items:flex-end; justify-content:center;
+    z-index: 100; opacity:0; pointer-events:none;
+    transition: opacity 200ms var(--ease);
+  }
+  .modal-overlay.open{ opacity:1; pointer-events:auto; }
+  .modal{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 22px 22px 0 0;
+    width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y:auto;
+    padding: 20px 20px calc(24px + env(safe-area-inset-bottom,0px));
+    transform: translateY(24px);
+    transition: transform 220ms var(--ease);
+    box-shadow: var(--shadow-2);
+  }
+  .modal-overlay.open .modal{ transform: translateY(0); }
+  .modal-handle{ width:40px; height:4px; background: var(--border-light); border-radius:4px; margin: 0 auto 16px; }
+  .modal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom: 16px; }
+  .modal-header h2{ margin:0; font-size: 18px; }
+  .modal-close{ background: var(--surface-2); border:none; color: var(--text-secondary); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; }
+  .modal-actions{ display:flex; gap:10px; margin-top: 18px; }
+  .modal-actions .btn{ flex:1; }
+
+  @media (min-width: 640px){
+    .modal-overlay{ align-items:center; }
+    .modal{ border-radius: var(--radius-lg); max-height: 85vh; }
+  }
+
+  /* ============================================================
+     ADRES ARAMA (Nominatim / OpenStreetMap)
+  ============================================================ */
+  .address-search-row{ display:flex; gap:8px; }
+  .address-search-row input{ flex:1; }
+  .address-search-row .btn-icon{ flex-shrink:0; white-space:nowrap; }
+
+  .suggestion-list{
+    margin-top: 10px; max-height: 260px; overflow-y:auto;
+    border: 1px solid var(--border-light); border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+  }
+  .suggestion-item{
+    display:flex; align-items:flex-start; gap:10px;
+    padding: 11px 13px; cursor:pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 130ms var(--ease);
+  }
+  .suggestion-item:last-child{ border-bottom:none; }
+  .suggestion-item:hover, .suggestion-item:active{ background: var(--accent-soft); }
+  .suggestion-icon{ flex-shrink:0; margin-top:1px; }
+  .suggestion-text{ font-size: 13px; line-height:1.4; color: var(--text-primary); }
+  .suggestion-attribution{ font-size: 10.5px; color: var(--text-muted); padding: 8px 13px 2px; }
+  .suggestion-loading{ font-size: 12.5px; color: var(--text-secondary); padding: 10px 2px; display:flex; align-items:center; gap:8px; }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast{
+    position: fixed; left:50%; bottom: calc(var(--nav-height) + 18px);
+    transform: translate(-50%, 16px); opacity:0; pointer-events:none;
+    background: var(--surface-2); border: 1px solid var(--border-light);
+    color: var(--text-primary); padding: 12px 18px; border-radius: 999px;
+    font-size: 13.5px; font-weight:600; box-shadow: var(--shadow-2);
+    z-index: 200; max-width: 90%; text-align:center;
+    transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+  }
+  .toast.show{ opacity:1; transform: translate(-50%, 0); }
+  .toast.success{ border-color: rgba(47,214,107,0.5); }
+  .toast.error{ border-color: rgba(255,92,92,0.5); color:#ffb3b3; }
+  .toast.warn{ border-color: rgba(255,194,71,0.5); color:#ffd98a; }
+
+  /* Yardımcı sınıflar */
+  .flex-between{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .mt-0{ margin-top:0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================================================
+       ÜST BAŞLIK
+  ============================================================ -->
+  <header class="app-header">
+    <div>
+      <h1>🚚 Sevkiyat Planlama</h1>
+      <div class="header-subtitle" id="headerSubtitle">Bugünün rotasını planla</div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       ANA İÇERİK
+  ============================================================ -->
+  <main class="content">
+
+    <!-- ========================= SEVKİYAT GÖRÜNÜMÜ ========================= -->
+    <section id="view-sevkiyat" class="view active">
+
+      <div class="section-title">📍 Başlangıç Noktası</div>
+      <div class="start-options" id="startOptions">
+        <label class="start-option" data-method="gps">
+          <input type="radio" name="startMethod" value="gps" id="startMethodGps">
+          <div class="start-option-text">
+            <span class="start-option-title">📍 Konumumu Kullan</span>
+            <span class="start-option-desc">Telefonun / bilgisayarın anlık konumu</span>
+          </div>
+        </label>
+        <label class="start-option" data-method="depot">
+          <input type="radio" name="startMethod" value="depot" id="startMethodDepot">
+          <div class="start-option-text">
+            <span class="start-option-title">🏢 Sabit Depo</span>
+            <span class="start-option-desc" id="depotOptionLabel">Ayarlanmamış</span>
+          </div>
+        </label>
+        <label class="start-option" data-method="manual">
+          <input type="radio" name="startMethod" value="manual" id="startMethodManual">
+          <div class="start-option-text">
+            <span class="start-option-title">✏️ Manuel Koordinat Gir</span>
+            <span class="start-option-desc">Enlem / boylam elle girilir</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="manual-coords-box" id="manualCoordsBox">
+        <div class="row-2">
+          <div class="field mt-0">
+            <label for="manualStartLat">Enlem (Latitude)</label>
+            <input type="number" step="any" id="manualStartLat" placeholder="ör. 41.015137">
+          </div>
+          <div class="field mt-0">
+            <label for="manualStartLng">Boylam (Longitude)</label>
+            <input type="number" step="any" id="manualStartLng" placeholder="ör. 28.979530">
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">🏢 Firmalar</div>
+      <div class="selection-counter">
+        <span class="counter-badge"><span id="selectedCount">0</span> / 10 durak seçildi</span>
+        <button class="btn-ghost btn-sm" id="clearSelectionBtn">Seçimi Temizle</button>
+      </div>
+
+      <div id="sevkiyatListContainer"></div>
+
+      <div class="fab-row">
+        <button class="btn btn-primary btn-block" id="generateRouteBtn" disabled>🗺️ Rota Oluştur</button>
+      </div>
+
+      <div id="routeResultContainer"></div>
+
+    </section>
+
+    <!-- ========================= FİRMALAR GÖRÜNÜMÜ ========================= -->
+    <section id="view-firmalar" class="view">
+
+      <div class="search-bar">
+        <input type="search" id="searchInput" placeholder="Firma adı veya adres ara...">
+      </div>
+
+      <button class="btn btn-primary btn-block" id="addCompanyBtn">➕ Yeni Firma Ekle</button>
+
+      <div class="section-title">Firma Listesi</div>
+      <div id="firmaListContainer"></div>
+
+    </section>
+
+    <!-- ========================= AYARLAR GÖRÜNÜMÜ ========================= -->
+    <section id="view-ayarlar" class="view">
+
+      <div class="section-title">🏢 Sabit Depo Ayarları</div>
+      <div class="card">
+        <form id="settingsForm">
+          <div class="field">
+            <label for="depotNameInput">Depo Adı</label>
+            <input type="text" id="depotNameInput" placeholder="ör. Merkez Depo">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="depotLatInput">Enlem (Latitude)</label>
+              <input type="number" step="any" id="depotLatInput" placeholder="41.015137">
+            </div>
+            <div class="field">
+              <label for="depotLngInput">Boylam (Longitude)</label>
+              <input type="number" step="any" id="depotLngInput" placeholder="28.979530">
+            </div>
+          </div>
+          <button type="button" class="btn-icon" id="depotUseLocationBtn" style="margin-bottom:14px;">📍 Mevcut Konumumu Kullan</button>
+          <button type="submit" class="btn btn-primary btn-block">💾 Ayarları Kaydet</button>
+        </form>
+      </div>
+
+      <div class="section-title">📦 Veri Yönetimi</div>
+      <div class="card">
+        <p class="field hint" style="margin-top:0;">Firma listenizi yedekleyin veya başka bir cihaza aktarın.</p>
+        <div class="fab-row" style="margin-top:4px;">
+          <button class="btn btn-secondary btn-block" id="exportBtn">⬇️ JSON Dışa Aktar</button>
+          <button class="btn btn-secondary btn-block" id="importBtn">⬆️ JSON İçe Aktar</button>
+        </div>
+      </div>
+
+      <div class="section-title">ℹ️ Hakkında</div>
+      <div class="info-card">
+        Tüm veriler yalnızca bu cihazdaki tarayıcı belleğinde (LocalStorage) saklanır. Herhangi bir sunucuya gönderilmez.
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       ALT NAVİGASYON
+  ============================================================ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="sevkiyat"><span class="nav-icon">🚚</span><span>Sevkiyat</span></button>
+    <button class="nav-btn" data-view="firmalar"><span class="nav-icon">🏢</span><span>Firmalar</span></button>
+    <button class="nav-btn" data-view="ayarlar"><span class="nav-icon">⚙️</span><span>Ayarlar</span></button>
+  </nav>
+
+</div>
+
+<!-- ============================================================
+     MODAL: Firma Ekle / Düzenle
+============================================================ -->
+<div class="modal-overlay" id="companyModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h2 id="modalTitle">Yeni Firma Ekle</h2>
+      <button class="modal-close" id="modalCloseBtn">✕</button>
+    </div>
+    <form id="companyForm">
+      <div class="field">
+        <label for="formName">Firma Adı *</label>
+        <input type="text" id="formName" placeholder="ör. ABC Lojistik Ltd. Şti." required>
+      </div>
+      <div class="field">
+        <label for="addressSearchInput">🔍 İnternetten Adres Ara</label>
+        <div class="address-search-row">
+          <input type="text" id="addressSearchInput" placeholder="Firma adı veya adres yazın...">
+          <button type="button" class="btn-icon" id="addressSearchBtn">🔍 Ara</button>
+        </div>
+        <div class="hint">Arayın, listeden doğru adresi seçin; adres ve koordinatlar otomatik dolar.</div>
+        <div id="addressSuggestions"></div>
+      </div>
+      <div class="field">
+        <label for="formAddress">Adres</label>
+        <textarea id="formAddress" placeholder="Firma adresi"></textarea>
+      </div>
+      <div class="field">
+        <label for="formPhone">Telefon</label>
+        <input type="tel" id="formPhone" placeholder="ör. 0212 555 00 00">
+      </div>
+      <div class="field">
+        <label for="formNote">Not</label>
+        <textarea id="formNote" placeholder="Teslimat notu, iletişim kişisi vb."></textarea>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="formLat">Enlem (Latitude)</label>
+          <input type="number" step="any" id="formLat" placeholder="41.015137">
+        </div>
+        <div class="field">
+          <label for="formLng">Boylam (Longitude)</label>
+          <input type="number" step="any" id="formLng" placeholder="28.979530">
+        </div>
+      </div>
+      <button type="button" class="btn-icon" id="formUseLocationBtn">📍 Mevcut Konumumu Kullan</button>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="modalCancelBtn">Vazgeç</button>
+        <button type="submit" class="btn btn-primary">💾 Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Bildirim (Toast) -->
+<div class="toast" id="toast"></div>
+
+<!-- Gizli dosya seçici (JSON içe aktarma için) -->
+<input type="file" id="importFileInput" accept="application/json,.json" style="display:none">
+
+<script>
+/* ================================================================
+   SEVKİYAT PLANLAMA UYGULAMASI
+   Tamamen istemci taraflı (client-side), veriler LocalStorage'da.
+================================================================ */
+
+/* ----------------------------------------------------------------
+   1) DURUM (STATE) YÖNETİMİ
+   Tüm uygulama verisi burada tutulur ve LocalStorage ile senkron
+   çalışır.
+---------------------------------------------------------------- */
+const STORAGE_KEYS = {
+  companies: 'sp_companies',
+  settings: 'sp_settings',
+  selected: 'sp_selected'
+};
+
+// Firma listesi: [{id, name, address, phone, note, lat, lng}]
+let companies = loadFromStorage(STORAGE_KEYS.companies, []);
+
+// Ayarlar: {depotName, depotLat, depotLng}
+let settings = loadFromStorage(STORAGE_KEYS.settings, { depotName: '', depotLat: null, depotLng: null });
+
+// Günlük sevkiyat için seçilen firma id'leri
+let selectedIds = new Set(loadFromStorage(STORAGE_KEYS.selected, []));
+
+// Şu an düzenlenmekte olan firmanın id'si (null = yeni firma ekleniyor)
+let editingCompanyId = null;
+
+// En son oluşturulan rota bilgisi (Google Maps butonunda kullanılır)
+let currentRoute = null;
+let startPointCoords = null;
+
+/* ----------------------------------------------------------------
+   2) LOCALSTORAGE YARDIMCI FONKSİYONLARI
+---------------------------------------------------------------- */
+function loadFromStorage(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    if(!raw) return fallback;
+    return JSON.parse(raw);
+  } catch(err){
+    console.error('LocalStorage okuma hatası:', key, err);
+    return fallback;
+  }
+}
+
+function saveCompanies(){ localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(companies)); }
+function saveSettings(){ localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings)); }
+function saveSelected(){ localStorage.setItem(STORAGE_KEYS.selected, JSON.stringify([...selectedIds])); }
+
+/* ----------------------------------------------------------------
+   3) GENEL YARDIMCI FONKSİYONLAR
+---------------------------------------------------------------- */
+
+// Basit, çakışma ihtimali çok düşük benzersiz id üretir.
+function genId(){
+  return 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+// HTML içine yazılacak metinleri güvenli hale getirir (XSS önleme).
+function escapeHtml(str){
+  if(str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, function(ch){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch];
+  });
+}
+
+// Derece cinsinden açıyı radyana çevirir.
+function toRadians(deg){ return deg * (Math.PI / 180); }
+
+// İki koordinat arasındaki mesafeyi km cinsinden Haversine formülü ile hesaplar.
+function haversineDistance(lat1, lon1, lat2, lon2){
+  const R = 6371; // Dünya yarıçapı (km)
+  const dLat = toRadians(lat2 - lat1);
+  const dLon = toRadians(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
+            Math.sin(dLon / 2) ** 2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+// Bir firmanın geçerli koordinata sahip olup olmadığını kontrol eder.
+function hasValidCoords(c){
+  return c.lat !== null && c.lat !== undefined && c.lat !== '' && !isNaN(parseFloat(c.lat)) &&
+         c.lng !== null && c.lng !== undefined && c.lng !== '' && !isNaN(parseFloat(c.lng));
+}
+
+// Ekranın altında kısa süreli bildirim gösterir.
+let toastTimer = null;
+function showToast(message, type){
+  type = type || 'info';
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3000);
+}
+
+/* ----------------------------------------------------------------
+   4) GÖRÜNÜM (VIEW) GEÇİŞLERİ
+---------------------------------------------------------------- */
+function switchView(viewName){
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  document.getElementById('view-' + viewName).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(function(b){
+    b.classList.toggle('active', b.dataset.view === viewName);
+  });
+
+  const subtitles = {
+    sevkiyat: 'Bugünün rotasını planla',
+    firmalar: 'Firma listesini yönet',
+    ayarlar: 'Depo ve veri ayarları'
+  };
+  document.getElementById('headerSubtitle').textContent = subtitles[viewName] || '';
+}
+
+document.querySelectorAll('.nav-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){ switchView(btn.dataset.view); });
+});
+
+/* ----------------------------------------------------------------
+   5) FİRMALAR GÖRÜNÜMÜ: LİSTELEME, ARAMA, CRUD İŞLEMLERİ
+---------------------------------------------------------------- */
+
+// Firma listesini arama filtresine göre ve alfabetik sırada render eder.
+function renderFirmalar(){
+  const query = document.getElementById('searchInput').value.trim().toLocaleLowerCase('tr');
+  const container = document.getElementById('firmaListContainer');
+
+  let filtered = companies.filter(function(c){
+    const haystack = ((c.name || '') + ' ' + (c.address || '')).toLocaleLowerCase('tr');
+    return haystack.includes(query);
+  });
+
+  filtered.sort(function(a, b){ return a.name.localeCompare(b.name, 'tr'); });
+
+  if(filtered.length === 0){
+    container.innerHTML = companies.length === 0
+      ? '<div class="empty-state"><span class="emoji">🏢</span><p>Henüz firma eklenmedi.<br>Başlamak için "Yeni Firma Ekle" butonuna dokunun.</p></div>'
+      : '<div class="empty-state"><span class="emoji">🔍</span><p>Aramanızla eşleşen firma bulunamadı.</p></div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(function(c){
+    const hasCoords = hasValidCoords(c);
+    return (
+      '<div class="card firma-card" data-id="' + c.id + '">' +
+        '<h3>' + escapeHtml(c.name) + '</h3>' +
+        '<p class="firma-address">' + (c.address ? escapeHtml(c.address) : 'Adres girilmemiş') + '</p>' +
+        (c.phone ? '<p class="firma-phone">📞 ' + escapeHtml(c.phone) + '</p>' : '') +
+        (c.note ? '<p class="firma-note">📝 ' + escapeHtml(c.note) + '</p>' : '') +
+        '<div class="firma-actions">' +
+          '<button class="btn-icon" data-action="call"' + (!c.phone ? ' disabled' : '') + '>📞 Ara</button>' +
+          '<button class="btn-icon" data-action="maps"' + (!hasCoords ? ' disabled' : '') + '>🗺️ Haritada Aç</button>' +
+          '<button class="btn-icon" data-action="edit">✏️ Düzenle</button>' +
+          '<button class="btn-icon danger" data-action="delete">🗑️ Sil</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+// Firma listesi konteynerine tek bir tıklama dinleyicisi (event delegation).
+document.getElementById('firmaListContainer').addEventListener('click', function(e){
+  const btn = e.target.closest('button[data-action]');
+  if(!btn) return;
+  const card = e.target.closest('[data-id]');
+  if(!card) return;
+  const id = card.dataset.id;
+  const company = companies.find(function(c){ return c.id === id; });
+  if(!company) return;
+
+  switch(btn.dataset.action){
+    case 'call': callCompany(company.phone); break;
+    case 'maps': openInMaps(company.lat, company.lng); break;
+    case 'edit': openCompanyModal(id); break;
+    case 'delete': deleteCompany(id); break;
+  }
+});
+
+document.getElementById('searchInput').addEventListener('input', renderFirmalar);
+
+// Telefon araması başlatır.
+function callCompany(phone){
+  if(!phone) { showToast('Bu firma için telefon numarası girilmemiş.', 'warn'); return; }
+  const cleaned = phone.replace(/[^0-9+]/g, '');
+  window.location.href = 'tel:' + cleaned;
+}
+
+// Tek bir konumu Google Maps'te açar.
+function openInMaps(lat, lng){
+  if(lat === null || lat === undefined || lng === null || lng === undefined || lat === '' || lng === ''){
+    showToast('Bu firma için koordinat girilmemiş.', 'warn');
+    return;
+  }
+  const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lat) + ',' + encodeURIComponent(lng);
+  window.open(url, '_blank');
+}
+
+// Firma ekleme/düzenleme modalını açar.
+function openCompanyModal(id){
+  editingCompanyId = id || null;
+  const title = document.getElementById('modalTitle');
+  const form = document.getElementById('companyForm');
+  form.reset();
+  document.getElementById('addressSuggestions').innerHTML = '';
+  addressSearchResults = [];
+
+  if(editingCompanyId){
+    const c = companies.find(function(x){ return x.id === editingCompanyId; });
+    if(!c) return;
+    title.textContent = 'Firmayı Düzenle';
+    document.getElementById('formName').value = c.name || '';
+    document.getElementById('formAddress').value = c.address || '';
+    document.getElementById('formPhone').value = c.phone || '';
+    document.getElementById('formNote').value = c.note || '';
+    document.getElementById('formLat').value = (c.lat === null || c.lat === undefined) ? '' : c.lat;
+    document.getElementById('formLng').value = (c.lng === null || c.lng === undefined) ? '' : c.lng;
+  } else {
+    title.textContent = 'Yeni Firma Ekle';
+  }
+
+  document.getElementById('companyModal').classList.add('open');
+}
+
+function closeCompanyModal(){
+  document.getElementById('companyModal').classList.remove('open');
+  editingCompanyId = null;
+  document.getElementById('addressSuggestions').innerHTML = '';
+  addressSearchResults = [];
+}
+
+document.getElementById('addCompanyBtn').addEventListener('click', function(){ openCompanyModal(null); });
+document.getElementById('modalCloseBtn').addEventListener('click', closeCompanyModal);
+document.getElementById('modalCancelBtn').addEventListener('click', closeCompanyModal);
+document.getElementById('companyModal').addEventListener('click', function(e){
+  if(e.target === document.getElementById('companyModal')) closeCompanyModal();
+});
+
+// Firma formunun kaydedilmesi (ekleme veya güncelleme).
+document.getElementById('companyForm').addEventListener('submit', function(e){
+  e.preventDefault();
+
+  const name = document.getElementById('formName').value.trim();
+  if(!name){ showToast('Firma adı zorunludur.', 'warn'); return; }
+
+  const latRaw = document.getElementById('formLat').value.trim();
+  const lngRaw = document.getElementById('formLng').value.trim();
+
+  if((latRaw && !lngRaw) || (!latRaw && lngRaw)){
+    showToast('Lütfen enlem ve boylamın ikisini de girin.', 'warn');
+    return;
+  }
+  if(latRaw){
+    const latNum = parseFloat(latRaw);
+    if(isNaN(latNum) || latNum < -90 || latNum > 90){
+      showToast('Geçersiz enlem değeri (-90 ile 90 arasında olmalı).', 'warn');
+      return;
+    }
+  }
+  if(lngRaw){
+    const lngNum = parseFloat(lngRaw);
+    if(isNaN(lngNum) || lngNum < -180 || lngNum > 180){
+      showToast('Geçersiz boylam değeri (-180 ile 180 arasında olmalı).', 'warn');
+      return;
+    }
+  }
+
+  const data = {
+    name: name,
+    address: document.getElementById('formAddress').value.trim(),
+    phone: document.getElementById('formPhone').value.trim(),
+    note: document.getElementById('formNote').value.trim(),
+    lat: latRaw ? parseFloat(latRaw) : null,
+    lng: lngRaw ? parseFloat(lngRaw) : null
+  };
+
+  if(editingCompanyId){
+    const idx = companies.findIndex(function(c){ return c.id === editingCompanyId; });
+    if(idx !== -1){
+      companies[idx] = Object.assign({}, companies[idx], data);
+      showToast('Firma güncellendi.', 'success');
+    }
+  } else {
+    data.id = genId();
+    companies.push(data);
+    showToast('Firma eklendi.', 'success');
+  }
+
+  saveCompanies();
+  closeCompanyModal();
+  renderFirmalar();
+  renderSevkiyatList();
+});
+
+// Firma silme (onay ister).
+function deleteCompany(id){
+  const c = companies.find(function(x){ return x.id === id; });
+  if(!c) return;
+  const confirmed = window.confirm('"' + c.name + '" firmasını silmek istediğinize emin misiniz?');
+  if(!confirmed) return;
+
+  companies = companies.filter(function(x){ return x.id !== id; });
+  selectedIds.delete(id);
+  saveCompanies();
+  saveSelected();
+  renderFirmalar();
+  renderSevkiyatList();
+  showToast('Firma silindi.', 'success');
+}
+
+// Tarayıcının HTML5 Geolocation hata kodunu anlaşılır Türkçe mesaja çevirir.
+function mapGeolocationError(err){
+  switch(err.code){
+    case err.PERMISSION_DENIED:
+      return 'Konum izni reddedildi. Tarayıcının adres çubuğundaki kilit/site bilgisi simgesine dokunup konum iznini "İzin Ver" yapın, ardından tekrar deneyin.';
+    case err.POSITION_UNAVAILABLE:
+      return 'Konum bilgisi alınamadı. Cihazınızda konum servislerinin (GPS) açık olduğundan emin olun.';
+    case err.TIMEOUT:
+      return 'Konum alma isteği zaman aşımına uğradı. Lütfen tekrar deneyin.';
+    default:
+      return 'Konum alınamadı: ' + err.message;
+  }
+}
+
+// Konum isteğini güvenli bağlam kontrolü ile birlikte başlatır.
+// onSuccess({lat, lng}) ve onError(mesaj) callback'leri ile çalışır.
+function requestGeolocation(onSuccess, onError){
+  // file:// üzerinden açılan sayfalarda tarayıcı izin penceresini hiç göstermeden reddeder.
+  if(!window.isSecureContext){
+    onError('Konum servisi yalnızca güvenli bağlantılarda (https:// veya localhost) çalışır. Bu dosyayı çift tıklayarak (file://) açtıysanız tarayıcı izin isteği bile göstermez. Dosyayı bir yerel sunucudan (ör. "python3 -m http.server" ile http://localhost) açmayı deneyin.');
+    return;
+  }
+  if(!navigator.geolocation){
+    onError('Tarayıcınız konum servisini desteklemiyor.');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    function(pos){ onSuccess({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+    function(err){ onError(mapGeolocationError(err)); },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+// Firma formunda "Mevcut Konumumu Kullan" butonu.
+document.getElementById('formUseLocationBtn').addEventListener('click', function(){
+  showToast('Konum alınıyor...', 'info');
+  requestGeolocation(function(coords){
+    document.getElementById('formLat').value = coords.lat.toFixed(6);
+    document.getElementById('formLng').value = coords.lng.toFixed(6);
+    showToast('Konum alındı.', 'success');
+  }, function(message){
+    showToast(message, 'error');
+  });
+});
+
+/* ----------------------------------------------------------------
+   5.1) İNTERNETTEN ADRES ARAMA (OpenStreetMap / Nominatim)
+   Ücretsiz, anahtar gerektirmeyen bir geocoding servisi kullanılır.
+   Kullanım politikası gereği yoğun/otomatik istek atılmaz; kullanıcı
+   her arama için butona basar.
+---------------------------------------------------------------- */
+let addressSearchResults = [];
+let addressSearchInFlight = false;
+
+async function searchAddressSuggestions(query){
+  if(!query || query.trim().length < 2){
+    showToast('Arama için firma adı veya adres yazın.', 'warn');
+    return;
+  }
+  if(addressSearchInFlight) return; // Aynı anda birden fazla istek atılmasını önle.
+
+  const container = document.getElementById('addressSuggestions');
+  const btn = document.getElementById('addressSearchBtn');
+  addressSearchInFlight = true;
+  btn.disabled = true;
+  container.innerHTML = '<div class="suggestion-loading">🔍 Adres aranıyor...</div>';
+
+  try{
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=tr&q=' + encodeURIComponent(query.trim());
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if(!res.ok) throw new Error('İstek başarısız (HTTP ' + res.status + ')');
+    const results = await res.json();
+    addressSearchResults = Array.isArray(results) ? results : [];
+    renderAddressSuggestions(addressSearchResults);
+  } catch(err){
+    console.error(err);
+    container.innerHTML = '';
+    showToast('Adres araması başarısız oldu. İnternet bağlantınızı kontrol edin.', 'error');
+  } finally{
+    addressSearchInFlight = false;
+    btn.disabled = false;
+  }
+}
+
+// Arama sonuçlarını tıklanabilir liste olarak gösterir.
+function renderAddressSuggestions(results){
+  const container = document.getElementById('addressSuggestions');
+
+  if(!results || results.length === 0){
+    container.innerHTML = '<div class="hint" style="margin-top:8px;">Sonuç bulunamadı. Farklı bir arama deneyin (ör. firma adı + şehir).</div>';
+    return;
+  }
+
+  const items = results.map(function(r, idx){
+    return (
+      '<div class="suggestion-item" data-idx="' + idx + '">' +
+        '<span class="suggestion-icon">📍</span>' +
+        '<span class="suggestion-text">' + escapeHtml(r.display_name) + '</span>' +
+      '</div>'
+    );
+  }).join('');
+
+  container.innerHTML =
+    '<div class="suggestion-list">' + items +
+      '<div class="suggestion-attribution">Adres verileri © OpenStreetMap katkıda bulunanları</div>' +
+    '</div>';
+}
+
+// Bir öneriye tıklanınca adres ve koordinat alanlarını otomatik doldurur.
+document.getElementById('addressSuggestions').addEventListener('click', function(e){
+  const item = e.target.closest('.suggestion-item');
+  if(!item) return;
+  const idx = parseInt(item.dataset.idx, 10);
+  const result = addressSearchResults[idx];
+  if(!result) return;
+
+  document.getElementById('formAddress').value = result.display_name || '';
+  document.getElementById('formLat').value = parseFloat(result.lat).toFixed(6);
+  document.getElementById('formLng').value = parseFloat(result.lon).toFixed(6);
+  document.getElementById('addressSuggestions').innerHTML = '';
+  showToast('Adres ve koordinatlar dolduruldu.', 'success');
+});
+
+document.getElementById('addressSearchBtn').addEventListener('click', function(){
+  let query = document.getElementById('addressSearchInput').value.trim();
+  if(!query) query = document.getElementById('formName').value.trim();
+  searchAddressSuggestions(query);
+});
+
+// Arama kutusunda Enter'a basılınca da arama tetiklenir.
+document.getElementById('addressSearchInput').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    document.getElementById('addressSearchBtn').click();
+  }
+});
+
+/* ----------------------------------------------------------------
+   6) SEVKİYAT GÖRÜNÜMÜ: GÜNLÜK SEÇİM LİSTESİ
+---------------------------------------------------------------- */
+const MAX_STOPS = 10;
+
+function renderSevkiyatList(){
+  // Silinmiş firmalara ait id'leri seçim kümesinden temizle.
+  selectedIds.forEach(function(id){
+    if(!companies.some(function(c){ return c.id === id; })) selectedIds.delete(id);
+  });
+
+  const sorted = companies.slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'tr'); });
+  const container = document.getElementById('sevkiyatListContainer');
+
+  document.getElementById('selectedCount').textContent = selectedIds.size;
+  document.getElementById('generateRouteBtn').disabled = selectedIds.size === 0;
+
+  if(sorted.length === 0){
+    container.innerHTML = '<div class="empty-state"><span class="emoji">🚚</span><p>Rota oluşturmak için önce "Firmalar" sekmesinden firma ekleyin.</p></div>';
+    return;
+  }
+
+  container.innerHTML = sorted.map(function(c){
+    const checked = selectedIds.has(c.id);
+    const disabled = !checked && selectedIds.size >= MAX_STOPS;
+    const hasCoords = hasValidCoords(c);
+    return (
+      '<label class="checklist-item ' + (checked ? 'checked' : '') + ' ' + (disabled ? 'disabled-item' : '') + '" data-id="' + c.id + '">' +
+        '<input type="checkbox"' + (checked ? ' checked' : '') + (disabled ? ' disabled' : '') + '>' +
+        '<div class="checklist-info">' +
+          '<span class="checklist-name">' + escapeHtml(c.name) + '</span>' +
+          (c.address ? '<span class="checklist-address">' + escapeHtml(c.address) + '</span>' : '') +
+          (!hasCoords ? '<span class="checklist-warning">⚠️ Koordinat girilmemiş, rotaya dahil edilemez</span>' : '') +
+        '</div>' +
+      '</label>'
+    );
+  }).join('');
+}
+
+document.getElementById('sevkiyatListContainer').addEventListener('change', function(e){
+  if(e.target.type !== 'checkbox') return;
+  const item = e.target.closest('[data-id]');
+  if(!item) return;
+  toggleSelect(item.dataset.id);
+});
+
+function toggleSelect(id){
+  if(selectedIds.has(id)){
+    selectedIds.delete(id);
+  } else {
+    if(selectedIds.size >= MAX_STOPS){
+      showToast('En fazla ' + MAX_STOPS + ' durak seçebilirsiniz.', 'warn');
+      renderSevkiyatList();
+      return;
+    }
+    selectedIds.add(id);
+  }
+  saveSelected();
+  renderSevkiyatList();
+  // Seçim değiştiğinde eski rota sonucunu gizle (artık geçerli değil).
+  hideRouteResult();
+}
+
+document.getElementById('clearSelectionBtn').addEventListener('click', function(){
+  if(selectedIds.size === 0) return;
+  selectedIds.clear();
+  saveSelected();
+  renderSevkiyatList();
+  hideRouteResult();
+  showToast('Seçim temizlendi.', 'info');
+});
+
+function hideRouteResult(){
+  currentRoute = null;
+  startPointCoords = null;
+  const container = document.getElementById('routeResultContainer');
+  container.style.display = 'none';
+  container.innerHTML = '';
+}
+
+/* ----------------------------------------------------------------
+   7) BAŞLANGIÇ NOKTASI SEÇİMİ
+---------------------------------------------------------------- */
+
+// Depo seçeneğinin etiketini ayarlara göre günceller.
+function renderStartPointOptions(){
+  const label = document.getElementById('depotOptionLabel');
+  const depotConfigured = settings.depotLat !== null && settings.depotLat !== undefined &&
+                           settings.depotLng !== null && settings.depotLng !== undefined;
+
+  if(depotConfigured){
+    label.textContent = settings.depotName
+      ? settings.depotName + ' (' + settings.depotLat + ', ' + settings.depotLng + ')'
+      : settings.depotLat + ', ' + settings.depotLng;
+  } else {
+    label.textContent = 'Ayarlanmamış — Ayarlar sayfasından girin';
+  }
+  document.getElementById('startMethodDepot').disabled = !depotConfigured;
+}
+
+// Seçili başlangıç yöntemine göre görsel vurguyu ve manuel kutuyu günceller.
+function updateStartOptionUI(){
+  const checkedInput = document.querySelector('input[name="startMethod"]:checked');
+  const method = checkedInput ? checkedInput.value : null;
+
+  document.querySelectorAll('.start-option').forEach(function(opt){
+    opt.classList.toggle('selected', opt.dataset.method === method);
+  });
+
+  document.getElementById('manualCoordsBox').style.display = (method === 'manual') ? 'block' : 'none';
+}
+
+document.querySelectorAll('input[name="startMethod"]').forEach(function(radio){
+  radio.addEventListener('change', updateStartOptionUI);
+});
+
+// Seçilen başlangıç yöntemine göre koordinatı Promise olarak döndürür.
+function getStartPoint(){
+  return new Promise(function(resolve, reject){
+    const checkedInput = document.querySelector('input[name="startMethod"]:checked');
+    if(!checkedInput){ reject('Lütfen bir başlangıç noktası seçin.'); return; }
+    const method = checkedInput.value;
+
+    if(method === 'gps'){
+      requestGeolocation(resolve, reject);
+    } else if(method === 'depot'){
+      if(settings.depotLat === null || settings.depotLng === null){
+        reject('Sabit depo koordinatı ayarlanmamış. Lütfen Ayarlar sayfasından girin.');
+        return;
+      }
+      resolve({ lat: parseFloat(settings.depotLat), lng: parseFloat(settings.depotLng) });
+    } else if(method === 'manual'){
+      const lat = parseFloat(document.getElementById('manualStartLat').value);
+      const lng = parseFloat(document.getElementById('manualStartLng').value);
+      if(isNaN(lat) || isNaN(lng)){ reject('Lütfen geçerli bir enlem ve boylam girin.'); return; }
+      if(lat < -90 || lat > 90 || lng < -180 || lng > 180){ reject('Girilen koordinat aralığı geçersiz.'); return; }
+      resolve({ lat: lat, lng: lng });
+    } else {
+      reject('Geçersiz başlangıç yöntemi.');
+    }
+  });
+}
+
+/* ----------------------------------------------------------------
+   8) ROTA OLUŞTURMA (En Yakın Komşu Algoritması)
+---------------------------------------------------------------- */
+async function generateRoute(){
+  const selected = companies.filter(function(c){ return selectedIds.has(c.id); });
+  if(selected.length === 0){ showToast('Lütfen en az bir firma seçin.', 'warn'); return; }
+
+  const withCoords = selected.filter(hasValidCoords).map(function(c){
+    return Object.assign({}, c, { lat: parseFloat(c.lat), lng: parseFloat(c.lng) });
+  });
+
+  if(withCoords.length < selected.length){
+    showToast((selected.length - withCoords.length) + ' firmanın koordinatı olmadığı için rotaya dahil edilmedi.', 'warn');
+  }
+  if(withCoords.length === 0){
+    showToast('Seçili firmaların hiçbirinde koordinat bilgisi yok.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('generateRouteBtn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '📍 Konum alınıyor...';
+
+  try{
+    const start = await getStartPoint();
+    startPointCoords = start;
+
+    // En Yakın Komşu (Nearest Neighbor) algoritması
+    let remaining = withCoords.slice();
+    let route = [];
+    let current = start;
+    let totalDistance = 0;
+
+    while(remaining.length > 0){
+      let nearestIdx = 0;
+      let nearestDist = Infinity;
+      remaining.forEach(function(c, idx){
+        const d = haversineDistance(current.lat, current.lng, c.lat, c.lng);
+        if(d < nearestDist){ nearestDist = d; nearestIdx = idx; }
+      });
+      const next = remaining.splice(nearestIdx, 1)[0];
+      totalDistance += nearestDist;
+      route.push(Object.assign({}, next, { distanceFromPrev: nearestDist }));
+      current = next;
+    }
+
+    currentRoute = route;
+    renderRouteResult(route, totalDistance);
+    showToast('Rota oluşturuldu!', 'success');
+
+    // Sonucun görünür olması için otomatik kaydır.
+    document.getElementById('routeResultContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch(err){
+    showToast(typeof err === 'string' ? err : 'Rota oluşturulamadı.', 'error');
+  } finally{
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+document.getElementById('generateRouteBtn').addEventListener('click', generateRoute);
+
+// Rota sonucunu ekranda listeler.
+function renderRouteResult(route, totalDistance){
+  const container = document.getElementById('routeResultContainer');
+  container.style.display = 'block';
+
+  const rows = route.map(function(c, idx){
+    return (
+      '<div class="route-stop">' +
+        '<div class="route-stop-number">' + (idx + 1) + '</div>' +
+        '<div class="route-stop-info">' +
+          '<div class="route-stop-name">' + escapeHtml(c.name) + '</div>' +
+          (c.address ? '<div class="route-stop-address">' + escapeHtml(c.address) + '</div>' : '') +
+        '</div>' +
+        '<div class="route-stop-distance">' + c.distanceFromPrev.toFixed(1) + ' km</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  container.innerHTML =
+    '<div class="section-title">📋 Optimize Edilmiş Rota</div>' +
+    '<div class="route-total">Toplam mesafe: <strong>' + totalDistance.toFixed(1) + ' km</strong> · ' + route.length + ' durak</div>' +
+    '<div class="route-stops">' + rows + '</div>' +
+    '<button class="btn btn-primary btn-block" id="openMapsBtn">🗺️ Google Maps\'te Başlat</button>';
+
+  document.getElementById('openMapsBtn').addEventListener('click', openGoogleMapsRoute);
+}
+
+/* ----------------------------------------------------------------
+   9) GOOGLE MAPS ENTEGRASYONU
+---------------------------------------------------------------- */
+
+// Sıralanmış duraklara göre Google Maps yön tarifi URL'si oluşturur.
+function buildGoogleMapsUrl(){
+  if(!currentRoute || currentRoute.length === 0 || !startPointCoords) return null;
+
+  const origin = startPointCoords.lat + ',' + startPointCoords.lng;
+  const stops = currentRoute.map(function(c){ return c.lat + ',' + c.lng; });
+  const destination = stops[stops.length - 1];
+  const waypoints = stops.slice(0, -1);
+
+  let url = 'https://www.google.com/maps/dir/?api=1' +
+            '&origin=' + encodeURIComponent(origin) +
+            '&destination=' + encodeURIComponent(destination) +
+            '&travelmode=driving';
+
+  if(waypoints.length > 0){
+    url += '&waypoints=' + encodeURIComponent(waypoints.join('|'));
+  }
+  return url;
+}
+
+function openGoogleMapsRoute(){
+  const url = buildGoogleMapsUrl();
+  if(!url){ showToast('Önce bir rota oluşturun.', 'warn'); return; }
+  window.open(url, '_blank');
+}
+
+/* ----------------------------------------------------------------
+   10) AYARLAR GÖRÜNÜMÜ
+---------------------------------------------------------------- */
+function loadSettingsForm(){
+  document.getElementById('depotNameInput').value = settings.depotName || '';
+  document.getElementById('depotLatInput').value = (settings.depotLat === null || settings.depotLat === undefined) ? '' : settings.depotLat;
+  document.getElementById('depotLngInput').value = (settings.depotLng === null || settings.depotLng === undefined) ? '' : settings.depotLng;
+}
+
+document.getElementById('settingsForm').addEventListener('submit', function(e){
+  e.preventDefault();
+
+  const name = document.getElementById('depotNameInput').value.trim();
+  const latRaw = document.getElementById('depotLatInput').value.trim();
+  const lngRaw = document.getElementById('depotLngInput').value.trim();
+
+  if((latRaw && !lngRaw) || (!latRaw && lngRaw)){
+    showToast('Lütfen enlem ve boylamın ikisini de girin.', 'warn');
+    return;
+  }
+
+  settings.depotName = name;
+  settings.depotLat = latRaw ? parseFloat(latRaw) : null;
+  settings.depotLng = lngRaw ? parseFloat(lngRaw) : null;
+
+  saveSettings();
+  renderStartPointOptions();
+  showToast('Ayarlar kaydedildi.', 'success');
+});
+
+document.getElementById('depotUseLocationBtn').addEventListener('click', function(){
+  showToast('Konum alınıyor...', 'info');
+  requestGeolocation(function(coords){
+    document.getElementById('depotLatInput').value = coords.lat.toFixed(6);
+    document.getElementById('depotLngInput').value = coords.lng.toFixed(6);
+    showToast('Konum alındı. Kaydetmeyi unutmayın.', 'success');
+  }, function(message){
+    showToast(message, 'error');
+  });
+});
+
+/* ----------------------------------------------------------------
+   11) DIŞA AKTARMA / İÇE AKTARMA (JSON)
+---------------------------------------------------------------- */
+document.getElementById('exportBtn').addEventListener('click', function(){
+  const payload = { companies: companies, settings: settings, exportedAt: new Date().toISOString() };
+  const dataStr = JSON.stringify(payload, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = 'sevkiyat-yedek-' + dateStr + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Yedek dosyası indirildi.', 'success');
+});
+
+document.getElementById('importBtn').addEventListener('click', function(){
+  document.getElementById('importFileInput').click();
+});
+
+document.getElementById('importFileInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(evt){
+    try{
+      const parsed = JSON.parse(evt.target.result);
+      let importedCompanies = [];
+
+      if(Array.isArray(parsed)){
+        importedCompanies = parsed; // Eski format desteği: doğrudan dizi
+      } else if(parsed && Array.isArray(parsed.companies)){
+        importedCompanies = parsed.companies;
+      } else {
+        throw new Error('Geçersiz dosya formatı');
+      }
+
+      // Sadece geçerli (isim içeren) kayıtları al ve id'si olmayanlara yeni id ver.
+      importedCompanies = importedCompanies.filter(function(c){ return c && typeof c.name === 'string' && c.name.trim(); });
+      importedCompanies.forEach(function(c){ if(!c.id) c.id = genId(); });
+
+      const overwrite = window.confirm(
+        importedCompanies.length + ' firma bulundu.\n\n' +
+        'Tamam = Mevcut listenin ÜZERİNE yazılır\n' +
+        'İptal = Mevcut listeye EKLENİR'
+      );
+
+      if(overwrite){
+        companies = importedCompanies;
+      } else {
+        importedCompanies.forEach(function(c){
+          if(companies.some(function(existing){ return existing.id === c.id; })){
+            c.id = genId(); // Çakışan id varsa yenisini üret.
+          }
+          companies.push(c);
+        });
+      }
+
+      if(parsed && parsed.settings && typeof parsed.settings === 'object'){
+        settings = Object.assign({}, settings, parsed.settings);
+        saveSettings();
+        loadSettingsForm();
+        renderStartPointOptions();
+      }
+
+      saveCompanies();
+      renderFirmalar();
+      renderSevkiyatList();
+      showToast('İçe aktarma tamamlandı: ' + importedCompanies.length + ' firma.', 'success');
+    } catch(err){
+      console.error(err);
+      showToast('Dosya okunamadı veya format geçersiz.', 'error');
+    }
+    e.target.value = ''; // Aynı dosyanın tekrar seçilebilmesi için sıfırla.
+  };
+  reader.readAsText(file);
+});
+
+/* ----------------------------------------------------------------
+   12) BAŞLATMA (INIT)
+---------------------------------------------------------------- */
+function init(){
+  // Seçim kümesinden artık var olmayan firmaları temizle.
+  selectedIds.forEach(function(id){
+    if(!companies.some(function(c){ return c.id === id; })) selectedIds.delete(id);
+  });
+  saveSelected();
+
+  renderFirmalar();
+  renderSevkiyatList();
+  renderStartPointOptions();
+  loadSettingsForm();
+
+  // Varsayılan başlangıç yöntemini belirle: depo ayarlıysa depo, değilse GPS.
+  const depotConfigured = settings.depotLat !== null && settings.depotLat !== undefined;
+  const defaultMethod = depotConfigured ? 'depot' : 'gps';
+  const defaultInput = document.querySelector('input[name="startMethod"][value="' + defaultMethod + '"]');
+  if(defaultInput) defaultInput.checked = true;
+  updateStartOptionUI();
+}
+
+init();
+</script>
+</body>
+</html>
